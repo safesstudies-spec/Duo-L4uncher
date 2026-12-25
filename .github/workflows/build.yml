@@ -27,12 +27,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform & build-tools for compileSdk 34
+      # GitHub-hosted ubuntu-latest runners ship a full Android SDK (via the runner image's
+      # own preinstalled cmdline-tools) with recent platforms and build-tools already present,
+      # including android-34 / build-tools 34.0.0 at the time of writing. We previously tried
+      # android-actions/setup-android@v3 here, but it calls `sdkmanager tools`, a legacy
+      # package removed from current cmdline-tools releases, which makes that action fail
+      # outright — so we skip it and just make sure licenses are accepted and the specific
+      # platform/build-tools this project needs are present, using the SDK already on PATH.
+      - name: Accept SDK licenses & ensure platform/build-tools present
         run: |
-          yes | sdkmanager --licenses || true
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle
