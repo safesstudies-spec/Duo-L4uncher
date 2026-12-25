@@ -35,17 +35,23 @@ jobs:
       # outright — so we skip it and just make sure licenses are accepted and the specific
       # platform/build-tools this project needs are present, using the SDK already on PATH.
       - name: Accept SDK licenses & ensure platform/build-tools present
-        env:
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          CMDLINE_TOOLS_BIN=$(dirname "$(find "$ANDROID_SDK_ROOT/cmdline-tools" -maxdepth 2 -name sdkmanager -type f | sort -V | tail -n1)")
-          echo "Using sdkmanager at: $CMDLINE_TOOLS_BIN"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "Probing for sdkmanager under: $SDK_ROOT"
+          SDKMANAGER_PATH=$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$SDKMANAGER_PATH" ]; then
+            echo "::error::Could not locate sdkmanager under $SDK_ROOT"
+            find "$SDK_ROOT" -maxdepth 3 2>/dev/null || true
+            exit 1
+          fi
+          CMDLINE_TOOLS_BIN=$(dirname "$SDKMANAGER_PATH")
+          echo "Using sdkmanager at: $SDKMANAGER_PATH"
           echo "$CMDLINE_TOOLS_BIN" >> "$GITHUB_PATH"
           export PATH="$CMDLINE_TOOLS_BIN:$PATH"
-          yes | sdkmanager --licenses --sdk_root="$ANDROID_SDK_ROOT" > /dev/null || true
-          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" "platforms;android-34" "build-tools;34.0.0"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses --sdk_root="$SDK_ROOT" > /dev/null || true
+          sdkmanager --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Write local.properties
         run: echo "sdk.dir=${ANDROID_SDK_ROOT}" > local.properties
