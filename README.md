@@ -149,6 +149,22 @@ permission (no stable public API exists — the quick action shows the hardware-
 instead), and `SYSTEM_ALERT_WINDOW` (the pinned overlay never needs to draw outside our own
 window).
 
+## Known build issues
+
+- **`RowScope.weight` resolution error** (`Cannot access 'val RowColumnParentData?.weight:
+  Float': it is internal in file`): hit during CI with Compose BOM `2024.09.03` paired against
+  the `org.jetbrains.kotlin.plugin.compose` Gradle plugin on Kotlin `2.0.21`. Worked around in
+  `ui/landscape/LandscapeDualPaneScreen.kt` by using two `Modifier.fillMaxWidth(fraction)` calls
+  (fractions summing to 1.0 against the Row's own width) instead of `RowScope.weight(...)`,
+  which sidesteps the issue entirely. If you hit the same error elsewhere, apply the same
+  fraction-based substitution, or try bumping the Compose BOM / Kotlin version pair to a
+  combination you've verified doesn't exhibit it.
+- The CI workflow (`.github/workflows/build.yml`) does **not** use
+  `android-actions/setup-android@v3` — that action calls `sdkmanager tools`, a package removed
+  from current `cmdline-tools` releases, so it fails outright on current runner images. The
+  workflow instead locates the SDK already preinstalled on the `ubuntu-latest` runner image and
+  only installs the specific platform/build-tools this project needs.
+
 ## OEM caveats (read before you assume parity with Nova/Lawnchair)
 
 - **Samsung One UI "App Pairs"** are a private system feature. A third-party launcher cannot

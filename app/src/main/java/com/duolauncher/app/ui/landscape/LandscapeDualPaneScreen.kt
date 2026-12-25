@@ -2,7 +2,7 @@ package com.duolauncher.app.ui.landscape
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,11 +27,15 @@ fun LandscapeDualPaneScreen(
     leftPane: @Composable () -> Unit,
     rightPane: @Composable () -> Unit,
 ) {
+    // Fractional fillMaxWidth (rather than RowScope.weight) deliberately: it sidesteps a
+    // RowScope.weight resolution issue observed with this project's Kotlin/Compose-compiler
+    // pairing (see README "Known build issues") and gives the same 38/62 split since the two
+    // fractions sum to 1.0 against the Row's own fillMaxSize width.
     Row(modifier = Modifier.fillMaxSize()) {
-        Surface(modifier = Modifier.weight(0.38f).fillMaxSize()) {
+        Surface(modifier = Modifier.fillMaxWidth(0.38f).fillMaxSize()) {
             leftPane()
         }
-        Surface(modifier = Modifier.weight(0.62f).fillMaxSize()) {
+        Surface(modifier = Modifier.fillMaxWidth(0.62f).fillMaxSize()) {
             rightPane()
         }
     }
