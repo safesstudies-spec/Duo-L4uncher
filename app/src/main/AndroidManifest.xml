@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ===================== PERMISSIONS ===================== -->
+
+    <!-- Required to enumerate all installed apps for the drawer / dock / icon-pack
+         resolution. On API 30+ this needs the QUERY_ALL_PACKAGES permission OR the
+         <queries> block below (Google prefers <queries>; QUERY_ALL_PACKAGES is reserved
+         for apps like launchers and is allowed under Play policy, but declare both so
+         you're covered on OEM (Samsung) app stores that review manifests differently). -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
+    <!-- Needed to embed AppWidgetHost widgets in the Utility Pane. -->
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+
+    <!-- Flashlight quick action in the pinned overlay. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FLASHLIGHT" />
+
+    <!-- Vibration feedback on double-tap-to-open overlay / long-press customize. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- NOTE ON SCREENSHOT QUICK ACTION:
+         There is no public "take a screenshot" API for third-party apps. The quick action
+         wired in quickactions/QuickActionsProvider.kt simply fires
+         Intent(Intent.ACTION_MAIN) targeting the system screenshot shortcut where an OEM
+         exposes one (Samsung's com.samsung.android.app.screenrecorder-adjacent intents are
+         NOT guaranteed/stable across One UI versions), and otherwise falls back to guiding
+         the user to the hardware chord (Power + Volume Down). Do not request
+         WRITE_EXTERNAL_STORAGE / MediaProjection for this — it's out of scope for a launcher
+         quick action and triggers a very heavy permission prompt for little gain. -->
+
+    <!-- Wi-Fi quick toggle: Android 10+ removed the ability to silently toggle Wi-Fi.
+         We only deep-link into Settings.Panel.ACTION_WIFI or Settings.ACTION_WIFI_SETTINGS;
+         no CHANGE_WIFI_STATE permission is requested because it would be silently ignored
+         on API 29+ for apps not holding a privileged/system role. -->
+
+    <!-- Needed only if you ship the OPTIONAL lightweight outside-launcher edge-trigger
+         helper (see gestures/EdgeGestureDetector.kt doc comment, "optional accessibility
+         fallback"). It is OFF by default and gated behind a user-facing settings toggle
+         because AccessibilityService touch interception is a sensitive capability that
+         Play Console flags heavily and that users rightly distrust. -->
+    <!--
+    <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE" />
+    -->
+
+    <!-- Package visibility: resolve camera, settings panels and other launch targets
+         explicitly instead of relying on QUERY_ALL_PACKAGES for intent resolution. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.WIFI_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".DuoLauncherApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.DuoLauncher"
+        android:supportsRtl="true"
+        android:largeHeap="true"
+        android:resizeableActivity="true"
+        android:enableOnBackInvokedCallback="true">
+        <!-- resizeableActivity=true + enableOnBackInvokedCallback=true are both required
+             for correct predictive-back and multi-window/split-screen behavior on
+             Android 14+ and are mandatory assumptions for Android 17 / One UI 9
+             (see README "Android 17 / One UI 9" section). -->
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustPan"
+            android:theme="@style/Theme.DuoLauncher.NoActionBar">
+
+            <!-- Standard launcher entry point. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- THE declaration that makes this app offerable as the device Home app
+                 and shows it in Settings > Apps > Default apps > Home app. Without
+                 CATEGORY_HOME, "Set as default launcher" will never appear. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Optional lightweight settings/customize activity (double-tap / long-press
+             config, icon pack picker, edge-zone width slider, pinned slot editor). -->
+        <activity
+            android:name=".settings.LauncherSettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title" />
+
+        <!-- AppWidget host needs no manifest component itself (AppWidgetHost is just a
+             Kotlin class you instantiate — see widgethost/LauncherWidgetHost.kt) but the
+             widget PICKER activity result contract is wired from MainActivity directly. -->
+
+    </application>
+</manifest>

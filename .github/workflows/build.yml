@@ -1,0 +1,51 @@
+name: Build Duo Launcher APK
+
+# Note: this repo does NOT commit a Gradle wrapper jar (gradlew/gradle-wrapper.jar are binary
+# files not generated in this skeleton). gradle/actions/setup-gradle below installs a pinned
+# Gradle distribution directly, so the build runs via `gradle` rather than `./gradlew`. If you
+# later run `gradle wrapper` locally and commit the wrapper, you can switch the build step back
+# to `./gradlew assembleDebug` and drop the `gradle-version` input.
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK platform & build-tools for compileSdk 34
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-launcher-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
